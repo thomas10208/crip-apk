@@ -13,24 +13,26 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-        with:
-          api-level: 33
-          build-tools-version: 33.0.2
-          ndk-version: 25.2.9519653
       - name: Install Buildozer dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
           pip install --upgrade --break-system-packages cython==0.29.36 buildozer setuptools wheel
-      - name: Prepare buildozer android folders
+      - name: Install SDK 33 & build-tools
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses || true
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-33" "build-tools;33.0.2"
           mkdir -p ~/.buildozer/android/platform
-          ln -sfn "$ANDROID_SDK_ROOT" ~/.buildozer/android/platform/android-sdk
-          ln -sfn "$ANDROID_NDK_HOME" ~/.buildozer/android/platform/android-ndk-r25b
+          ln -sfn "$ANDROID_HOME" ~/.buildozer/android/platform/android-sdk
       - name: Build debug APK
         env:
           JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           yes | buildozer android debug
       - uses: actions/upload-artifact@v4
